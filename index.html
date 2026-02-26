@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UoH Alumni Scraper Control Room</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;700;800&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0a1322;
+      --panel: #101d33;
+      --panel-2: #152747;
+      --ink: #e8f2ff;
+      --muted: #9eb5d8;
+      --line: rgba(174, 210, 255, 0.18);
+      --primary: #1dd3b0;
+      --primary-2: #0fb7dd;
+      --warn: #ffd166;
+      --danger: #ff6b6b;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      font-family: 'Space Grotesk', sans-serif;
+      min-height: 100vh;
+      background:
+        radial-gradient(900px 540px at -20% -10%, rgba(29, 211, 176, 0.14), transparent 60%),
+        radial-gradient(980px 520px at 120% 0%, rgba(15, 183, 221, 0.16), transparent 60%),
+        linear-gradient(160deg, #081021 0%, #0b1730 42%, #0a1322 100%);
+    }
+
+    .shell {
+      width: min(1280px, 94vw);
+      margin: 28px auto 34px;
+      display: grid;
+      gap: 16px;
+    }
+
+    .hero {
+      border: 1px solid var(--line);
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
+      border-radius: 22px;
+      padding: 22px;
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: flex-start;
+      animation: rise .5s ease;
+    }
+
+    @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    h1 {
+      font-family: 'Sora', sans-serif;
+      margin: 0;
+      letter-spacing: 0.3px;
+      font-size: clamp(1.3rem, 2.6vw, 2.2rem);
+    }
+
+    .sub {
+      margin-top: 8px;
+      color: var(--muted);
+      max-width: 760px;
+    }
+
+    .badge {
+      white-space: nowrap;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 9px 14px;
+      color: #bcdefd;
+      background: rgba(8, 16, 34, 0.6);
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.01));
+      border-radius: 18px;
+      padding: 16px;
+      animation: rise .6s ease;
+    }
+
+    .controls, .filters {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto auto auto;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .filters { grid-template-columns: repeat(5, 1fr); }
+
+    input {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: rgba(5, 12, 24, 0.55);
+      color: var(--ink);
+      padding: 11px 12px;
+      outline: none;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 11px 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform .16s ease, filter .2s;
+      color: #052031;
+      font-family: 'Sora', sans-serif;
+    }
+
+    button:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.05); }
+    button:disabled { cursor: not-allowed; opacity: .6; }
+    .btn-main { background: linear-gradient(90deg, var(--primary), #6af0df); }
+    .btn-alt { background: linear-gradient(90deg, #57b8ff, var(--primary-2)); color: #eef9ff; }
+    .btn-ghost { background: linear-gradient(90deg, #9ed6ff, #78b4f5); }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 11px 12px;
+      background: rgba(8, 20, 40, 0.7);
+    }
+
+    .k { font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .9px; }
+    .v { margin-top: 6px; font-family: 'Sora', sans-serif; font-size: 1.12rem; font-weight: 700; }
+
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border: 1px solid var(--line);
+      background: rgba(6, 15, 30, .64);
+      border-radius: 12px;
+      padding: 11px;
+      margin-bottom: 12px;
+    }
+
+    .dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--warn);
+      box-shadow: 0 0 12px var(--warn);
+    }
+    .dot.ok { background: var(--primary); box-shadow: 0 0 12px var(--primary); }
+    .dot.fail { background: var(--danger); box-shadow: 0 0 12px var(--danger); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.6fr .9fr;
+      gap: 10px;
+    }
+
+    .tableWrap {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: auto;
+      max-height: 66vh;
+      background: rgba(6, 14, 26, .65);
+    }
+
+    table { width: 100%; border-collapse: collapse; min-width: 840px; }
+    th, td { padding: 10px 11px; text-align: left; border-bottom: 1px solid rgba(255, 255, 255, .08); }
+    th { position: sticky; top: 0; z-index: 1; background: #0f1d36; font-family: 'Sora', sans-serif; }
+    tbody tr:nth-child(even) { background: rgba(255, 255, 255, .025); }
+
+    .logPane {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: rgba(8, 20, 40, 0.6);
+      max-height: 66vh;
+      overflow: auto;
+      padding: 11px;
+      font-size: .86rem;
+      color: #c7dbf6;
+      line-height: 1.35rem;
+    }
+
+    .logTitle {
+      margin-bottom: 8px;
+      font-family: 'Sora', sans-serif;
+      font-size: .95rem;
+      color: #d7ecff;
+    }
+
+    @media (max-width: 1080px) {
+      .controls, .filters { grid-template-columns: 1fr 1fr; }
+      .stats { grid-template-columns: repeat(3, 1fr); }
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section class="hero">
+      <div>
+        <h1>UoH Alumni Scraper Control Room</h1>
+        <div class="sub">Automated Puppeteer scraping across all class years on <strong>/members</strong>. Captures Name, Branch, Passed Out Year, Degree, and Location with saved JSON output.</div>
+      </div>
+      <div class="badge">Target: alumni.uohyd.ac.in/members</div>
+    </section>
+
+    <section class="panel">
+      <div class="controls">
+        <input type="email" id="email" placeholder="Optional email override (.env by default)" />
+        <input type="password" id="password" placeholder="Optional password override (.env by default)" />
+        <button class="btn-main" id="scrapeBtn">Scrape Data</button>
+        <button class="btn-alt" id="refreshBtn">Refresh</button>
+        <button class="btn-ghost" id="exportBtn">Export JSON</button>
+      </div>
+
+      <div class="stats">
+        <div class="card"><div class="k">Status</div><div class="v" id="statusText">Idle</div></div>
+        <div class="card"><div class="k">Records</div><div class="v" id="totalRecords">0</div></div>
+        <div class="card"><div class="k">Visible</div><div class="v" id="visibleRecords">0</div></div>
+        <div class="card"><div class="k">Years</div><div class="v" id="yearsCount">0</div></div>
+        <div class="card"><div class="k">Class Progress</div><div class="v" id="classProgress">0/0</div></div>
+        <div class="card"><div class="k">Branch Progress</div><div class="v" id="branchProgress">0/0</div></div>
+      </div>
+
+      <div class="status">
+        <span class="dot" id="statusDot"></span>
+        <span id="progressMessage">Waiting for action...</span>
+      </div>
+
+      <div class="filters">
+        <input id="searchName" placeholder="Filter name..." />
+        <input id="filterBranch" placeholder="Filter branch..." />
+        <input id="filterYear" placeholder="Filter year..." />
+        <input id="filterDegree" placeholder="Filter degree..." />
+        <input id="filterLocation" placeholder="Filter location..." />
+      </div>
+
+      <div class="grid">
+        <div class="tableWrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Name</th>
+                <th>Branch</th>
+                <th>Passed Out Year</th>
+                <th>Degree</th>
+                <th>Location</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+        <div class="logPane">
+          <div class="logTitle">Live Progress</div>
+          <div id="logContent">No logs yet.</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const ui = {
+      scrapeBtn: document.getElementById('scrapeBtn'),
+      refreshBtn: document.getElementById('refreshBtn'),
+      exportBtn: document.getElementById('exportBtn'),
+      tableBody: document.getElementById('tableBody'),
+      statusText: document.getElementById('statusText'),
+      progressMessage: document.getElementById('progressMessage'),
+      totalRecords: document.getElementById('totalRecords'),
+      visibleRecords: document.getElementById('visibleRecords'),
+      yearsCount: document.getElementById('yearsCount'),
+      classProgress: document.getElementById('classProgress'),
+      branchProgress: document.getElementById('branchProgress'),
+      statusDot: document.getElementById('statusDot'),
+      logContent: document.getElementById('logContent')
+    };
+
+    const filters = {
+      name: document.getElementById('searchName'),
+      branch: document.getElementById('filterBranch'),
+      year: document.getElementById('filterYear'),
+      degree: document.getElementById('filterDegree'),
+      location: document.getElementById('filterLocation')
+    };
+
+    let allData = [];
+    let statusState = { running: false, message: 'Idle' };
+    let lastSeenDataVersion = -1;
+    let refreshDataInFlight = null;
+
+    function safeText(value) {
+      return String(value || '').replace(/[&<>"']/g, (s) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+    }
+
+    function updateStatus(state) {
+      statusState = state || statusState;
+      ui.statusText.textContent = state.message || 'Idle';
+      ui.progressMessage.textContent = state.message || 'Idle';
+      ui.classProgress.textContent = `${state.classesProcessed || 0}/${state.classesTotal || 0}`;
+      ui.branchProgress.textContent = `${state.branchesProcessed || 0}/${state.branchesTotal || 0}`;
+
+      ui.statusDot.className = 'dot';
+      if (state.running) {
+        ui.statusDot.classList.remove('ok', 'fail');
+      } else if ((state.message || '').toLowerCase().includes('fail') || (state.message || '').toLowerCase().includes('error')) {
+        ui.statusDot.classList.add('fail');
+      } else {
+        ui.statusDot.classList.add('ok');
+      }
+
+      const logs = Array.isArray(state.logs) && state.logs.length ? state.logs : ['No logs yet.'];
+      ui.logContent.innerHTML = logs.map((line) => `<div>${safeText(line)}</div>`).join('');
+
+      const dataVersion = Number.isFinite(state.dataVersion) ? state.dataVersion : null;
+      if (dataVersion !== null && dataVersion !== lastSeenDataVersion) {
+        lastSeenDataVersion = dataVersion;
+        refreshData().catch(() => null);
+      }
+    }
+
+    function filteredData() {
+      const q = {
+        name: filters.name.value.trim().toLowerCase(),
+        branch: filters.branch.value.trim().toLowerCase(),
+        year: filters.year.value.trim().toLowerCase(),
+        degree: filters.degree.value.trim().toLowerCase(),
+        location: filters.location.value.trim().toLowerCase()
+      };
+
+      return allData.filter((row) => {
+        const name = String(row.name || '').toLowerCase();
+        const branch = String(row.branch || '').toLowerCase();
+        const year = String(row.passedOutYear || '').toLowerCase();
+        const degree = String(row.degree || '').toLowerCase();
+        const location = String(row.location || '').toLowerCase();
+        return (!q.name || name.includes(q.name))
+          && (!q.branch || branch.includes(q.branch))
+          && (!q.year || year.includes(q.year))
+          && (!q.degree || degree.includes(q.degree))
+          && (!q.location || location.includes(q.location));
+      });
+    }
+
+    function renderTable() {
+      const rows = filteredData();
+      const uniqueYears = new Set(rows.map((r) => r.passedOutYear));
+
+      ui.totalRecords.textContent = allData.length;
+      ui.visibleRecords.textContent = rows.length;
+      ui.yearsCount.textContent = uniqueYears.size;
+
+      ui.tableBody.innerHTML = rows.map((entry, index) => `
+        <tr>
+          <td>${index + 1}</td>
+          <td>${safeText(entry.name)}</td>
+          <td>${safeText(entry.branch)}</td>
+          <td>${safeText(entry.passedOutYear)}</td>
+          <td>${safeText(entry.degree)}</td>
+          <td>${safeText(entry.location)}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function refreshData() {
+      if (refreshDataInFlight) {
+        return refreshDataInFlight;
+      }
+
+      refreshDataInFlight = (async () => {
+        const res = await fetch('/data');
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || 'Failed to load data');
+        }
+        allData = Array.isArray(data) ? data : [];
+        renderTable();
+      })();
+
+      try {
+        await refreshDataInFlight;
+      } finally {
+        refreshDataInFlight = null;
+      }
+    }
+
+    async function refreshStatus() {
+      const res = await fetch('/status');
+      const state = await res.json();
+      if (!res.ok) {
+        throw new Error(state.error || 'Failed to load status');
+      }
+      updateStatus(state);
+    }
+
+    async function runScrape() {
+      ui.scrapeBtn.disabled = true;
+      ui.progressMessage.textContent = 'Sending scrape request...';
+
+      try {
+        const payload = {
+          email: document.getElementById('email').value.trim(),
+          password: document.getElementById('password').value.trim()
+        };
+
+        const response = await fetch('/scrape', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+          throw new Error(result.error || 'Scrape failed');
+        }
+
+        allData = Array.isArray(result.data) ? result.data : [];
+        renderTable();
+      } catch (error) {
+        ui.progressMessage.textContent = `Scrape failed: ${error.message}`;
+      } finally {
+        ui.scrapeBtn.disabled = false;
+        await refreshStatus().catch(() => null);
+        await refreshData().catch(() => null);
+      }
+    }
+
+    function exportJson() {
+      const rows = filteredData();
+      const blob = new Blob([JSON.stringify(rows, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'ScrapedData.filtered.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    ui.scrapeBtn.addEventListener('click', runScrape);
+    ui.refreshBtn.addEventListener('click', async () => {
+      await refreshStatus().catch((e) => { ui.progressMessage.textContent = e.message; });
+      await refreshData().catch((e) => { ui.progressMessage.textContent = e.message; });
+    });
+    ui.exportBtn.addEventListener('click', exportJson);
+    Object.values(filters).forEach((el) => el.addEventListener('input', renderTable));
+
+    (async () => {
+      await refreshStatus().catch((e) => { ui.progressMessage.textContent = e.message; });
+      await refreshData().catch((e) => { ui.progressMessage.textContent = e.message; });
+      setInterval(() => refreshStatus().catch(() => null), 1500);
+      setInterval(() => refreshData().catch(() => null), 5000);
+    })();
+  </script>
+</body>
+</html>
